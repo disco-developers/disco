@@ -5,13 +5,11 @@ description: Challenges and limitations found in other approaches.
 
 import { Aside } from '@astrojs/starlight/components';
 
-Disco was developed to overcome the challenges and limitations of the Flutter ecosystem in the context of dependency injection. Inspiration was taken from both [Provider](https://pub.dev/packages/provider) and [Riverpod](https://pub.dev/packages/riverpod) — the two most widely used DI libraries in Flutter, both built around the concept of providers — while aiming to overcome their respective limitations.
-
-In this section, we will have a glimpse into both solutions and focus on their pain points.
+Disco draws inspiration from [Provider](https://pub.dev/packages/provider) and [Riverpod](https://pub.dev/packages/riverpod), the two most widely used DI libraries in Flutter, both built around the concept of providers. This page looks at the pain points of each, and at how Disco addresses them.
 
 ## Provider
 
-The [Provider](https://pub.dev/packages/provider) package is a widely used solution in the Flutter community that lets you scope dependencies using the widget tree. However, it relies entirely on the type of the value to resolve injections (e.g., `context.get<SomeClass>()`). This means you can only have one provider of a specific type within the same branch of the widget tree.
+The [Provider](https://pub.dev/packages/provider) package scopes dependencies through the widget tree. However, it resolves injections only by the type of the value (e.g. `context.read<Model>()`), so a widget can only access one value of a given type.
 
 ```dart
 void main() {
@@ -19,17 +17,16 @@ void main() {
     Provider<Model>(
       create: (_) => Model(),
       child: MaterialApp(
-        home: MyWidget(),
+        home: MyScreen(),
       ),
     ),
   );
 }
 
-/// In the subtree of MyWidget.
 class MyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // Reads the first Model above this widget in the tree
+    // Reads the nearest Model above this widget in the tree.
     final model = context.read<Model>();
     // return ...
   }
@@ -38,26 +35,27 @@ class MyScreen extends StatelessWidget {
 
 This approach has notable drawbacks:
 
-  * **Shadowing**: Providers of the same type are "shadowed" by the nearest one in the widget tree. If you need two different instances of the same `Model` class, you cannot simply add another `Provider<Model>` and expect to access both. To work around this, developers are often forced to create wrapper types (e.g., `PrimaryModel`, `SecondaryModel`) or use string-based IDs, which adds verbosity and can be error-prone during refactoring.
-  * **Lack of compile-time safety**: It is difficult to verify if a provider for a given type exists without inspecting the codebase. Removing a provider does not guarantee a static error, which can lead to runtime errors or, worse, the injection of an incorrect provider of the same type from higher up the widget tree. Debugging these issues is challenging because stack traces provide limited information.
+- **Shadowing**: a provider hides every provider of the same type above it. If you need two different `Model` instances, you cannot simply add another `Provider<Model>` and access both. The usual workaround is creating wrapper types (e.g. `PrimaryModel`, `SecondaryModel`), which adds verbosity.
+- **Lack of compile-time safety**: nothing tells you whether a provider of a given type exists above a widget. Removing a provider never causes a static error: it leads to a runtime error or, worse, to silently injecting another provider of the same type from higher up the tree.
 
-Libraries built on top of Provider, like the [`BlocProvider` component from the Bloc library](https://pub.dev/packages/flutter_bloc#blocprovider), also use this same type-based resolution mechanism.
+Libraries built on top of Provider, like [`BlocProvider` from the Bloc library](https://pub.dev/packages/flutter_bloc#blocprovider), share the same type-based resolution.
 
 ## Riverpod
 
-Libraries such as [Riverpod](https://pub.dev/packages/riverpod) address Provider's limitations by allowing multiple providers of the same type. This is achieved by using globally defined provider *instances* as unique identifiers.
+[Riverpod](https://pub.dev/packages/riverpod) solves the limitations of Provider by using top-level provider _instances_ as identifiers, so multiple providers can have the same type.
 
 ```dart
 final modelProvider = Provider((ref) => Model());
 final secondModelProvider = Provider((ref) => Model());
 ```
 
-In Riverpod, the state for all providers is managed from a single, top-level `ProviderScope`; without it, accessing any provider is impossible. To access a provider, you must use specialized widgets like `ConsumerWidget` instead of Flutter's native ones.
+The state of the providers is held by a `ProviderScope` (more precisely, by the `ProviderContainer` it creates), without which no provider can be accessed. A `ProviderScope` is a regular widget, so Riverpod is not global per se. However, Riverpod recommends placing one at the very top of the app: since every widget is below it, the state of the providers behaves as if it were global. More `ProviderScope`s can be nested, but a provider is held by a nested one only if it is explicitly overridden there (mainly meant for tests and advanced cases); otherwise its state lives in the topmost one, no matter where it is read. Accessing a provider also requires dedicated widgets such as `ConsumerWidget` instead of Flutter's own ones.
 
 ```dart
 void main() {
   runApp(
-    // The state for all providers is handled here, not in the providers themselves.
+    // The recommended setup: a single ProviderScope at the root of the app
+    // holds the state of all the providers.
     ProviderScope(
       child: MyApp(),
     ),
@@ -65,65 +63,66 @@ void main() {
 }
 ```
 
-#### Parameterized providers and lifecycle in Riverpod
+### Parameterized providers and lifecycle
 
-Riverpod offers modifiers like `family` and `autoDispose` to add flexibility, but they operate within the global scope. These modifiers are outlined below separately, but can also be used together.
+Riverpod offers modifiers like `family` and `autoDispose` (which can be combined) to make providers more flexible, but they still operate within the `ProviderScope` holding the provider, which is usually the topmost one:
 
-  * **`family`**: This modifier enables parameterized providers, creating the illusion of scoped instances. However, all instances are stored globally in the `ProviderScope`, and their lifecycle is not tightly bound to the widget tree, which breaks the Flutter principle of "let the tree define scope."
-    ```dart
-    final userProvider = Provider.family<User, int>((ref, userId) {
-      return fetchUser(userId);
-    });
-    ```
+- **`family`** creates parameterized providers, giving the illusion of scoped instances. However, all the instances are stored in that same `ProviderScope`, no matter where they are read, and their lifecycle is not bound to the widget tree, which goes against the Flutter principle of letting the tree define the scope.
 
-  * **`autoDispose`**: This modifier cleans up a provider's state when it is no longer being used. Yet, this is not true local scoping, as it operates within the global `ProviderScope`. The provider's lifecycle can be extended unexpectedly if any widget is still listening, and fast navigation can cause unintended disposal and recreation.
+  ```dart
+  final userProvider = Provider.family<User, int>((ref, userId) {
+    return fetchUser(userId);
+  });
+  ```
 
-    ```dart
-    final userProvider = Provider.autoDispose<User>((ref) {
-      return fetchUser();
-    });
-    ```
+- **`autoDispose`** disposes the state of a provider when it is no longer listened to. This is still not true local scoping: the state still lives in the `ProviderScope` holding the provider (usually the topmost one), and it outlives the widget that created it as long as anything else listens to it.
 
-#### Challenges
+  ```dart
+  final userProvider = Provider.autoDispose<User>((ref) {
+    return fetchUser();
+  });
+  ```
 
-Riverpod and similar other global state-management solutions solve issues like shadowing and improve compile-time safety. They also help separate business logic from the UI and can function as service locators. However, this global approach introduces new challenges:
+### Challenges
 
-  * **Unrestricted access**: Unrestricted access, where components can be accessed from anywhere, can lead to highly coupled components that are difficult to maintain.
-  * **Circular dependencies**: A global architecture can make it easier to introduce circular dependencies between services.
-  * **Complex local-state logic**: These solutions can introduce logic that mimics local state but doesn't behave identically, which complicates development, especially for beginners. Some packages require using special classes to manage the global state, and passing these objects around can feel inconsistent with the framework's design.
-  * **Code generation**: Some solutions rely on code generation, which can create a high learning curve for new developers and is not strictly necessary.
+A single `ProviderScope` at the top of the app solves shadowing, improves compile-time safety, and helps separate business logic from the UI. However, since the state then behaves as if it were global, it introduces new challenges:
+
+- **Unrestricted access**: any component can access any provider from anywhere, which easily leads to tightly coupled code that is hard to maintain.
+- **Circular dependencies**: when every provider can access every other one, circular dependencies between services are easy to introduce.
+- **Imitated local state**: local state has to be emulated with modifiers that do not behave exactly like the widget tree, which complicates development, especially for beginners. Special classes are needed to access the state, which can feel inconsistent with the design of the framework.
+- **Code generation**: Riverpod's documentation encourages code generation, which steepens the learning curve and is not strictly necessary for DI.
 
 ## Disco's approach
 
-Let's reflect about how Disco defines, scopes and injects providers.
+Here is how Disco defines, scopes and injects providers.
 
-#### Providers as identifiers
+### Providers as identifiers
 
-You define providers as top-level identifiers. They can be of the same generic type, as in the example below.
+Providers are declared as top-level identifiers, and several of them can have the same type:
 
 ```dart
 final modelProvider = Provider((context) => Model());
 final secondModelProvider = Provider((context) => Model());
 ```
 
-<Aside>Disco uses the <strong>provider instance</strong>, not the return type, to locate dependencies — allowing multiple providers of the same type <em>without confusion</em>.</Aside>
+<Aside>Disco locates a value by the <strong>provider instance</strong>, not by its type, so multiple providers of the same type never get confused.</Aside>
 
-#### Scoped where you need it
+### Scoped where you need it
 
-You insert a `ProviderScope` **where** you want the providers to be active — no global registry required.
+A provider is inserted into a `ProviderScope` **where** its value should be available, without any global registry:
 
 ```dart
 ProviderScope(
-  providers: [modelProvider, secondModelProvider],
+  providers: [modelProvider(), secondModelProvider()],
   child: MyWidget(),
 )
 ```
 
-<Aside>This is **true scoping**, fully aligned with the widget tree.</Aside>
+<Aside>This is **true scoping**: the value is created, stored and disposed by this `ProviderScope`, and only the widgets below it can access it.</Aside>
 
-#### Clean and type-safe injection
+### Plain injection
 
-No special widget base class is needed. Just call the `of` (or `maybeOf` if optional) method of the provider:
+No special widget class is needed: just call the `of` (or, if the provider is optional, `maybeOf`) method of the provider with a `BuildContext`:
 
 ```dart {6, 7}
 class InjectingWidget extends StatelessWidget {
@@ -138,19 +137,24 @@ class InjectingWidget extends StatelessWidget {
 }
 ```
 
-<Aside>Of course, providers — whether of the same type or not — do not need to be defined in the same scope to be used together, and they don’t need to be injected in the same widget either. This setup is just meant to demonstrate that it is possible.</Aside>
+<Aside>Providers, whether of the same type or not, do not need to be scoped together nor injected in the same widget: this example only shows that it is possible.</Aside>
 
 ### Summary
 
 Disco brings together the best of both worlds:
 
-* **Widget tree–aligned scoping (from Provider)**: Disco adopts Provider’s approach to scoping through the widget tree, which aligns naturally with Flutter’s declarative UI model.
-* **Support for multiple providers of the same type (from Riverpod)**: Like Riverpod, Disco allows multiple providers of the same type — without relying on wrapper types or global identifiers.
+- **Scoping through the widget tree (like Provider)**, which aligns naturally with Flutter's declarative UI.
+- **Multiple providers of the same type (like Riverpod)**, without wrapper types or string keys.
 
-At the same time, Disco inherits one suboptimal trade-off:
+It also avoids the challenges of state that behaves as if it were global:
 
-* **Lack of compile-time safety (from Provider)**: Because Disco uses locally scoped providers rather than global ones, it cannot offer the same level of compile-time safety as Riverpod. This is a known trade-off for gaining flexibility and locality.
+- **Restricted access**: a value can only be injected by the widgets below its `ProviderScope`.
+- **Confined circular dependencies**: a provider can only inject the providers of its own scope and of the scopes above, so a cycle can only happen within a single scope, and it is reported with its whole dependency chain.
+- **Real local state**: the lifecycle of a value is the lifecycle of its `ProviderScope`.
+- **No code generation**, and no special widget classes.
 
-Additionally, Disco emphasizes:
+Disco inherits one trade-off from Provider:
 
-* **Injecting observables/signals directly**: It allows for the direct injection of observables or signals, which enables loose coupling with third-party state management solutions.
+- **Lack of full compile-time safety**: since the values are not held by a single scope above the whole app, injecting a provider that is not in any scope above results in a runtime error. Unlike with Provider, however, removing a provider causes a static error everywhere it is scoped or injected, and a provider can never be confused with another one of the same type.
+
+Finally, since Disco does not include reactivity, observables and signals can be injected directly, which keeps it loosely coupled with any third-party state management solution.

@@ -3,7 +3,7 @@ title: Reactivity
 description: How to handle reactivity in combination with Disco.
 ---
 
-Disco does not feature reactivity. You can use a state management library of you choice, as long as it does not use global state.
+Disco does not feature reactivity. You can use a state management library of your choice, as long as it does not use global state.
 
 ### Example
 
@@ -12,16 +12,18 @@ Below follows an example with [Solidart](https://pub.dev/packages/flutter_solida
 ```dart
 final counterProvider = Provider((context) => Signal(0));
 
-// The internal Computed reacts to changes of counterProvider's inner Signal.
 final doubleCounterProvider = Provider((context) {
- return Computed(() => counterProvider.of(context).value * 2);
+  // Inject the Signal in `create`, and only read it inside the Computed,
+  // which reacts to its changes.
+  final counter = counterProvider.of(context);
+  return Computed(() => counter.value * 2);
 });
 
 runApp(
   MaterialApp(
     home: Scaffold(
       body: ProviderScope(
-        providers: [counterProvider, doubleCounterProvider],
+        providers: [counterProvider(), doubleCounterProvider()],
         child: SignalBuilder(
             builder: (context, child) {
               final counter = counterProvider.of(context);
@@ -49,4 +51,4 @@ Every time the +1 button is clicked, the `counter` is incremented by one, and th
 
 ### More examples
 
-Our repository also includes a full example with Bloc, one with ChangeNotifier and one with Solidart.
+See the Examples section for full apps using [Bloc](/examples/bloc/), [Solidart](/examples/solidart/) and [`ChangeNotifier`](/examples/basic/).

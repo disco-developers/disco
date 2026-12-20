@@ -5,6 +5,13 @@ import starlight from '@astrojs/starlight';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://disco.mariuti.com',
+  // Pages that have been renamed or removed, so that the old links keep working.
+  redirects: {
+    '/core/providers': '/core/defining-providers',
+    '/core/scoped-di': '/core/scopes-and-injection',
+    // DiscoConfig (and its only option, `lazy`) has been removed in 3.0.0.
+    '/core/configuration': '/core/scopes-and-injection/#creation-of-the-values',
+  },
   integrations: [
     starlight({
       title: 'Disco',
@@ -39,13 +46,12 @@ export default defineConfig({
         {
           label: 'Core',
           items: [
-            'core/providers',
-            'core/scoped-di',
+            'core/defining-providers',
+            'core/scopes-and-injection',
             'core/immutability',
             'core/modals',
             'core/testing',
             'core/provider-retrieval-process',
-            'core/configuration',
           ],
         },
         {
