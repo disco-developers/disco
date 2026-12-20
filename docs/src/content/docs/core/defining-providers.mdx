@@ -1,0 +1,167 @@
+---
+title: Defining providers
+description: How to define Disco providers, with or without an argument.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+A provider is a tool that helps manage and inject dependencies in an application, making it easier to share data or services across different parts of the app.
+
+<Aside>
+  Since providers and scopes go hand in hand, this page already mentions scoping
+  quite often, even though this other concept is only explained on the next
+  page, [Scopes and injection](/core/scopes-and-injection/). If some parts are
+  unclear on a first read, don't worry: they will make sense after reading also
+  the next page.
+</Aside>
+
+<Aside>
+  In these docs, the word "provider" can mean different things, depending on
+  the context:
+
+- **the class**: `Provider` (or `ArgProvider`, for providers with an
+  argument);
+- **the declaration**: a provider such as `final numberProvider = Provider(...)`,
+  which is an instance of the class `Provider` (or `ArgProvider`)
+  and is used as an identifier;
+- **the provided instance**: the provider inserted into a specific
+  `ProviderScope`, which holds the value there;
+- **the value**: what the provider creates and holds, e.g. `5`.
+
+Each of these is explained in the right section. It might sound confusing
+now, but it will make sense along the way.
+
+</Aside>
+
+## Providers without argument
+
+Declare a new provider either as a global `final` variable or a `final` static field.
+
+Example with a global `final` variable:
+
+```dart
+/// global scope
+final numberProvider = Provider((context) => 5);
+```
+
+Alternatively, you can declare a provider using a `final` static field. This comes down to personal preference.
+
+```dart
+class MyDatabase {
+  static final provider = Provider((context) => MyDatabase());
+}
+```
+
+<Aside>
+  Although provider declarations are global, they do **not** store any value:
+  this library is based on **local state**, and the values live in the widget
+  tree. The declarations are global only because they make very convenient
+  **identifiers**: you simply use the names of the providers (e.g.,
+  `numberProvider` or `MyDatabase.provider`) to insert them into a scope, to
+  inject them, and so on.
+</Aside>
+
+### `create` argument
+
+The function passed to `Provider`, e.g. `(context) => 5` for `numberProvider`, is called `create`: it creates the value held by the provider. It is the positional argument of `Provider(...)` (and of `Provider.withArgument(...)`, where it also receives the argument), which is why the name `create` never appears in the code.
+
+<Aside>
+  As the next page, [Scopes and
+  injection](/core/scopes-and-injection/), explains,
+  where a value lives in the widget tree depends entirely on where the
+  `ProviderScope` inserting the provider is placed. This means that you never call `create`
+  yourself: the `ProviderScope` calls it, either
+
+- the first time the provider is injected (lazy initialization, the default);
+- as soon as the scope is mounted (strict initialization, i.e., if it was inserted with
+  `lazy: false`).
+
+</Aside>
+
+The `context` given to `create` can be used to inject other providers:
+
+```dart
+final doubleNumberProvider = Provider((context) {
+  final number = numberProvider.of(context);
+  return number * 2;
+});
+```
+
+Which providers can be injected this way depends on where the provider is scoped, see [Scoping correctly with context](/core/scopes-and-injection/#scoping-correctly-with-context).
+
+### `dispose` and `debugName` arguments
+
+Besides `create`, a provider accepts two optional named parameters:
+
+- **`dispose`**: called with the value when the `ProviderScope` holding it is disposed. Use it to release what the value holds, e.g. to close a database or cancel a subscription.
+- **`debugName`**: a name shown in the error messages of this library, which makes a provider easier to recognize.
+
+```dart
+final databaseProvider = Provider(
+  (context) => Database(),
+  dispose: (database) => database.close(),
+  debugName: 'databaseProvider',
+);
+```
+
+<Aside type="caution">
+  Since version 3.0.0, a provider has no `lazy` parameter anymore: whether a
+  value is created lazily is not chosen when defining a provider, but where it
+  is inserted into a `ProviderScope`, e.g. `numberProvider(lazy: false)`. See
+  [Creation of the values](/core/scopes-and-injection/#creation-of-the-values).
+</Aside>
+
+## Providers with argument
+
+Sometimes a value cannot be created without some initial input, e.g. the ID of the logged user. In that case, define the provider with `Provider.withArgument`.
+
+### `create` argument
+
+The `create` function of a provider with argument receives the argument as its second parameter, right after the `context`:
+
+```dart
+final numberPlusArgProvider = Provider.withArgument((context, int arg) {
+  return 5 + arg;
+});
+```
+
+The argument is not given when defining the provider, but when inserting it into a `ProviderScope`, e.g. with `numberPlusArgProvider(10)` (see [How to scope](/core/scopes-and-injection/#how-to-scope)). This way, every `ProviderScope` can provide the same provider with a different argument.
+
+#### Example
+
+A typical use case is an app supporting multiple accounts, where each user has their own database, whose file path contains the user ID:
+
+```dart
+class MyDatabase {
+  static final provider = Provider.withArgument(
+    (context, String userId) => MyDatabase.fromId(userId),
+  );
+}
+```
+
+`MyDatabase.provider(userId)` is then inserted into the `ProviderScope` wrapping the part of the widget tree that belongs to the logged user.
+
+Like any other `create` function, it can also use the `context` to inject other providers:
+
+```dart
+final doubleNumberPlusArgProvider = Provider.withArgument((context, int arg) {
+  final number = numberProvider.of(context);
+  return number * 2 + arg;
+});
+```
+
+### `dispose` and `debugName` arguments
+
+The argument is only needed to create the value, so `create` is the only function that receives it. Everything else works exactly like for [providers without argument](#dispose-and-debugname-arguments): `dispose` receives just the value, and `debugName` is a plain name.
+
+```dart
+final userDatabaseProvider = Provider.withArgument(
+  (context, String userId) => MyDatabase.fromId(userId),
+  dispose: (database) => database.close(),
+  debugName: 'userDatabaseProvider',
+);
+```
+
+## Overriding a provider
+
+For testing, a provider can be replaced by another provider (a mock) through `overrideWith`, e.g. `myProvider.overrideWith(Provider((context) => MyMock()))`. See [Testing](/core/testing/).

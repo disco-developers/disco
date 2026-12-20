@@ -1,0 +1,341 @@
+---
+title: Scopes and injection
+description: How to provide Disco providers in a scope, inject them, and understand scoping.
+---
+
+import ThemeImage from "../../../components/ThemeImage.astro";
+import { Aside } from "@astrojs/starlight/components";
+
+A provider on its own (as seen in the [previous page](/core/defining-providers/)) does nothing: it is only a definition. To actually use it, two steps are needed:
+
+1. **Scoping**: insert the provider into a `ProviderScope`. The scope creates the value and makes it available to the widgets below it, and only to them.
+2. **Injecting**: read the value from a widget below that scope, with `of(context)`.
+
+This is known as _scoped_ (or _hierarchical_) _dependency injection_: a value is not available everywhere, but only in the part of the widget tree where it is provided. This page shows both steps, and then how scopes affect when values are created and which other providers they can see.
+
+The examples on this page use these two providers from the [previous page](/core/defining-providers/):
+
+```dart
+final numberProvider = Provider((context) => 5);
+
+final doubleNumberPlusArgProvider = Provider.withArgument((context, int arg) {
+  final number = numberProvider.of(context);
+  return number * 2 + arg;
+});
+```
+
+## How to scope
+
+A provider can only be injected once it has been inserted into a `ProviderScope`, through the `providers` list of the scope.
+
+A provider is never inserted (i.e., "just referenced") directly: it is always **called**, e.g. `numberProvider()`. The call returns a _binding_, i.e., what the `ProviderScope` needs in order to create the value of that provider. The call is also where you pass what may differ from scope to scope: the argument of a provider with argument and, if needed, `lazy: false` (see [Creation of the values](#creation-of-the-values)).
+
+The two kinds of providers are therefore inserted in the same way, the only difference being the argument.
+
+### Scoping providers without argument
+
+In case the provider does not take an argument, we scope it the following way:
+
+```dart
+ProviderScope(
+  providers: [numberProvider()],
+  child: // ...
+)
+```
+
+<Aside type="caution">
+  Since version 3.0.0, a provider without argument has to be **called** too when
+  it is inserted into a `ProviderScope`: write `numberProvider()`, and no longer
+  `numberProvider`. This way, both kinds of providers are inserted with the same
+  syntax.
+</Aside>
+
+Note that, by default, the value is created lazily (i.e., when first injected).
+
+#### Strict initialization
+
+You can pass `lazy: false` to have the value be instantiated strictly (i.e., as soon as the scope is mounted).
+
+```dart
+ProviderScope(
+  providers: [numberProvider(lazy: false)],
+  child: // ...
+)
+```
+
+<Aside type="caution">
+  Before version 3.0.0, the laziness was defined on the provider itself, when it
+  was declared. Since version 3.0.0, it is defined only where the provider is
+  inserted into a `ProviderScope`, because the same provider can be scoped in
+  different subtrees of the widget tree, and each of them may need a different
+  behavior: e.g. lazy in one subtree, and created as soon as the scope is
+  mounted in another one.
+</Aside>
+
+### Scoping providers with argument
+
+In case the provider takes an argument, we need to specify it when providing it.
+
+```dart
+ProviderScope(
+  providers: [doubleNumberPlusArgProvider(10)],
+  child: // ...
+)
+```
+
+Note that, by default, the value is created lazily (i.e., when first injected).
+
+#### Strict initialization
+
+You can pass `lazy: false` to have the value be instantiated strictly (i.e., as soon as the scope is mounted).
+
+```dart
+ProviderScope(
+  providers: [doubleNumberPlusArgProvider(10, lazy: false)],
+  child: // ...
+)
+```
+
+<Aside type="caution">
+  Before version 3.0.0, the laziness was defined on the provider itself, when it
+  was declared. Since version 3.0.0, it is defined only where the provider is
+  inserted into a `ProviderScope`, because the same provider can be scoped in
+  different subtrees of the widget tree, and each of them may need a different
+  behavior: e.g. lazy in one subtree, and created as soon as the scope is
+  mounted in another one.
+</Aside>
+
+## How to inject
+
+Injecting is the act of retrieving a dependency. It is done with the methods `of(context)` and `maybeOf(context)`, the latter one being safer because it returns null instead of throwing if the provider is not found in any scopes.
+
+In the example below, we are going to inject the two providers above with `numberProvider.of(context)` and `doubleNumberPlusArgProvider.of(context)`.
+
+<Aside type="tip">
+  If you are unsure about which one to use, for simplicity you should probably
+  stick to `of(context)`.
+</Aside>
+
+<Aside>
+  Users transitioning from Provider or Riverpod should note an important
+  distinction: this library does not include reactivity. Therefore, it does not
+  provide equivalents to `context.watch`/`context.listen` or
+  `ref.watch`/`ref.listen`: a value never changes once it is created (see
+  [Immutability](/core/immutability/)). Instead, inject observables/signals
+  and use their corresponding widgets or helpers to react to changes (see
+  [Reactivity](/miscellaneous/reactivity/)).
+</Aside>
+
+### Example
+
+Try and guess what the displayed text will be before reading the solution.
+
+```dart
+runApp(
+  MaterialApp(
+    home: Scaffold(
+      body: ProviderScope(
+        providers: [numberProvider(), doubleNumberPlusArgProvider(10)],
+        child: Builder(
+            builder: (context) {
+              final number = numberProvider.of(context);
+              final doubleNumberPlusArg = doubleNumberPlusArgProvider.of(context);
+              return Text('$number $doubleNumberPlusArg');
+            },
+          ),
+      ),
+    ),
+  ),
+);
+```
+
+**Solution:** the rendered text will show "5 20".
+
+## Creation of the values
+
+This section explains when the values of the providers are created, depending on whether they are inserted lazily or strictly.
+
+### Lazy (default)
+
+As already mentioned, by default, the value of a provider is **created lazily**: the `create` function is called the first time the provider is injected, and never before. If a provider is never injected, its value is never created.
+
+Therefore, the order of the providers in the `providers` list of a `ProviderScope` does not determine the order in which their values are created.
+
+### Strict
+
+Pass `lazy: false` to create a value as soon as the scope is mounted, even if no widget injects it yet (e.g. because it starts a subscription or warms up a cache):
+
+```dart
+ProviderScope(
+  providers: [
+    engineProvider(lazy: false), // created as soon as the scope is mounted
+    userProvider(42, lazy: false), // works for providers with argument too
+    settingsProvider(), // lazy (the default)
+  ],
+  child: const MyPage(),
+)
+```
+
+This only affects that scope: the same provider can be strict in one scope and lazy in another one.
+
+Strict values are created in the order in which they are declared, right after the scope is mounted and before its descendants are built. They can inject any other provider of the same scope, lazy or not, declared before or after them: a value that does not exist yet is simply created on the fly. Every value is created only once.
+
+<Aside>
+  A strict value is created while the widget tree is being built. If your
+  `create` function notifies some listener, postpone the notification (e.g. with
+  `WidgetsBinding.instance.addPostFrameCallback`), otherwise Flutter complains
+  that a widget was marked as needing to be rebuilt during a build.
+</Aside>
+
+## Scoping correctly with `context`
+
+Some providers might have a dependency on other providers. The `context` a provider receives in its [`create`](/core/defining-providers/#providers-without-argument) function (the function passed to the provider, e.g. `Provider((context) => ...)`) belongs to the `ProviderScope` providing it (it is placed right below that scope), and not to the widget injecting it. Therefore, a provider can inject:
+
+1. any provider declared in an ancestor `ProviderScope`;
+2. any provider declared in its own `ProviderScope`, in any order.
+
+A provider can never inject a provider declared in a `ProviderScope` placed below its own, even if it is first injected by a widget placed below that scope. This way, a value always depends on the same values, no matter where it is injected first, and it never depends on a value that may be disposed before it.
+
+```dart
+final countProvider = Provider.withArgument((context, int count) => count);
+final doubleCountProvider = Provider(
+  (context) => countProvider.of(context) * 2,
+);
+
+ProviderScope(
+  providers: [countProvider(1), doubleCountProvider()],
+  child: ProviderScope(
+    providers: [countProvider(100)],
+    child: Builder(
+      builder: (context) {
+        // 2, not 200: doubleCountProvider lives in the outer scope, therefore
+        // it injects the countProvider of the outer scope.
+        return Text('${doubleCountProvider.of(context)}');
+      },
+    ),
+  ),
+)
+```
+
+### Inherited widgets in `create`
+
+The same applies to any other inherited widget read in `create`, such as `Theme.of(context)`, `Navigator.of(context)` or `Localizations.of(context)`: they are looked up from where the `ProviderScope` is placed, and not from where the value is injected. A provider can therefore only see the inherited widgets placed **above** its `ProviderScope`.
+
+Everything `MaterialApp` provides to the app (e.g. the `Theme`, the `Navigator` or the localizations) lives below `MaterialApp`. A `ProviderScope` whose providers need any of it must therefore be placed **below** `MaterialApp`:
+
+```dart
+final themedLabelProvider = Provider(
+  (context) => Label(color: Theme.of(context).primaryColor),
+);
+final routerProvider = Provider(
+  (context) => AppRouter(Navigator.of(context)),
+);
+
+MaterialApp(
+  theme: ThemeData(primaryColor: Colors.red),
+  // Placed below MaterialApp, so the providers see its Theme and Navigator.
+  home: ProviderScope(
+    providers: [themedLabelProvider(), routerProvider()],
+    child: Builder(
+      builder: (context) {
+        themedLabelProvider.of(context); // red
+        routerProvider.of(context); // gets the app's Navigator
+        return const HomePage();
+      },
+    ),
+  ),
+)
+```
+
+Alternatively, keep the value independent of the UI, and read the inherited widget where the value is _used_, i.e. in the `build` method of the widget. This works wherever the `ProviderScope` is placed:
+
+```dart
+final labelProvider = Provider((context) => Label());
+
+// In a widget:
+final label = labelProvider.of(context);
+final color = Theme.of(context).primaryColor;
+```
+
+<Aside type="caution">
+  Since version 3.0.0, a `ProviderScope` placed **above** `MaterialApp` cannot see in `create` anything that `MaterialApp` provides to the app (e.g. the `Theme`, the `Navigator` or the localizations), nor any other inherited widget placed below the scope: it cannot be reached yet from where the values are created. The following code is therefore **wrong**:
+
+```dart
+// WRONG: the ProviderScope is ABOVE MaterialApp.
+ProviderScope(
+  providers: [themedLabelProvider(), routerProvider()],
+  child: MaterialApp(
+    theme: ThemeData(primaryColor: Colors.red),
+    home: Builder(
+      builder: (context) {
+        themedLabelProvider.of(context); // gets the DEFAULT color, not red
+        routerProvider.of(context); // throws: no Navigator above the scope
+        return const HomePage();
+      },
+    ),
+  ),
+)
+```
+
+`Theme.of` does not even throw: it silently falls back to the default theme.
+
+Before version 3.0.0, the `context` given to `create` was the one of the widget injecting the provider first, so this code _seemed_ to work: here the first widget injecting the providers is the `Builder`, which is below `MaterialApp`. However, the result depended on which widget happened to inject a provider first: injecting it from a different place (e.g. a widget placed above `MaterialApp`) gave a different value, or an error.
+
+</Aside>
+
+## Declaration order
+
+The order in which the providers are declared barely matters. All the providers of a `ProviderScope` are registered as soon as the scope is mounted, before any value is created, and a value that does not exist yet is created as soon as it is injected, even while another value of the same scope is being created. The order only determines in which order independent strict values are created (and, therefore, disposed):
+
+```dart
+// Both of these work, and behave identically.
+ProviderScope(
+  providers: [numberProvider(), doubleNumberPlusArgProvider(10)],
+  child: // ...
+)
+
+ProviderScope(
+  providers: [doubleNumberPlusArgProvider(10), numberProvider()],
+  child: // ...
+)
+```
+
+## Circular dependencies
+
+The only combination that cannot work is a cycle, i.e. a provider that directly or indirectly injects itself. This is detected while the value is being created and reported with a `ProviderCircularDependencyError`, which lists the providers taking part in the cycle:
+
+```dart
+// Throws a ProviderCircularDependencyError the first time either provider is
+// injected.
+final aProvider = Provider((context) => bProvider.of(context) + 1);
+final bProvider = Provider((context) => aProvider.of(context) + 1);
+```
+
+<Aside type="tip">
+  A cycle usually means that a dependency is being resolved too early. Injecting
+  the value where it is *used* instead of where it is *created* is often enough
+  to break it.
+</Aside>
+
+## Disposal order
+
+Because a value that is injected and not created yet is created on the fly (no matter whether it is lazy or not), a value is always created _after_ the values it depends on. When a `ProviderScope` is disposed, its values are therefore disposed in the reverse order of creation, so that a value is always disposed _before_ its own dependencies. This means that the `dispose` of a provider can safely use the values it injected in its `create`. The values injected from an ancestor `ProviderScope` are safe as well, since an ancestor scope is always disposed after its descendants.
+
+## Graphical representation
+
+When you inject a provider, you need to ensure that one of the ancestors of the widget — where the injection takes place — is a `ProviderScope` providing that provider. If this is not the case, an error will be thrown at runtime.
+Refer to the graph below to understand the problem.
+
+<ThemeImage
+  src="/provider-scope-exception.svg"
+  darkSrc="/provider-scope-exception_dark.svg"
+  alt="Graphical representation of provider scope exception"
+/>
+
+If you lift the provider scope up to the parent of the widget, the injection will work as expected.
+
+<ThemeImage
+  src="/provider-scope.svg"
+  darkSrc="/provider-scope_dark.svg"
+  alt="Graphical representation of provider scope"
+/>

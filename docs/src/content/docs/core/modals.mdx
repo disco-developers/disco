@@ -5,9 +5,9 @@ description: How to access providers inside modals.
 import ThemeImage from '../../../components/ThemeImage.astro';
 import { Aside } from '@astrojs/starlight/components';
 
-A modal spawns a new widget tree, making injecting providers not possible out of the box.
+A modal (e.g. a dialog or a bottom sheet) is not built where it is opened, but in the `Navigator` of the app, as a new route. Its ancestors are therefore the `Navigator` and the widgets above it (e.g. `MaterialApp`, and any `ProviderScope` placed above it), but not the widgets between the `Navigator` and the widget opening the modal. The providers of the `ProviderScope`s placed there cannot be injected in the modal out of the box.
 
-This library offers `ProviderScopePortal`, which gives access to all the providers that were created in the main widget tree.
+This library offers `ProviderScopePortal`, which gives the modal access to the providers of the widget tree it was opened from.
 
 <Aside>
   The `ProviderScopePortal` needs to be given a `BuildContext` belonging to the main tree.
@@ -46,7 +46,7 @@ runApp(
   MaterialApp(
     home: Scaffold(
       body: ProviderScope(
-        providers: [numberProvider],
+        providers: [numberProvider()],
         child: Builder(
           builder: (context) {
             return ElevatedButton(
@@ -65,9 +65,7 @@ runApp(
 
 ## Graphical representation
 
-When you show a modal, it is spawned in a new widget tree.
-Only `Navigator` is the same ancestor, but other widgets are not accessible.
-This means the `ProviderScope` created in the main tree are not accessible in the modal, check the graph below to understand the problem.
+When you show a modal, it is built as a new route of the `Navigator`, in a separate branch of the widget tree. The widgets above the `Navigator` are still its ancestors, but the `ProviderScope`s placed between the `Navigator` and the widget opening the modal are not, so their providers cannot be injected in the modal. The graph below illustrates the problem.
 
 <ThemeImage src="/provider-scope-portal-exception.svg" darkSrc="/provider-scope-portal-exception_dark.svg" alt="Graphical representation of provider scope portal exception"/>
 
