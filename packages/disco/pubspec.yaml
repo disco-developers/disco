@@ -1,6 +1,6 @@
 name: disco
 description: A Flutter library bringing a new concept of scoped providers for dependency injection, which are independent of any specific state management solution.
-version: 2.0.0
+version: 3.0.0
 repository: https://github.com/disco-developers/disco
 homepage: https://disco.mariuti.com
 documentation: https://disco.mariuti.com
@@ -10,7 +10,8 @@ topics:
   - provider
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.10.3
+  flutter: ">=3.38.4"
 
 resolution: workspace
 
