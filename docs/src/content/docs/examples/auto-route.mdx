@@ -2,13 +2,19 @@
 title: AutoRoute example
 description: An example showing how to share a provider between multiple pages without scoping the entire app.
 ---
-import { FileTree, LinkCard } from '@astrojs/starlight/components';
 
-<LinkCard title="Source code" description="Click here to view the full source code of this example" href="https://github.com/our-creativity/disco/tree/main/examples/auto_route" />
+import { FileTree, LinkCard } from "@astrojs/starlight/components";
+
+<LinkCard
+  title="Source code"
+  description="Click here to view the full source code of this example"
+  href="https://github.com/disco-developers/disco/tree/main/examples/auto_route"
+/>
 
 This AutoRoute example shows how to share a provider between multiple pages without scoping it for the entire app.
 
 This can be considered as a more advanced example and can be used when you want to share a provider between multiple pages without scoping it for the entire app.
+
 > Sometimes placing a provider above the `MaterialApp` is needed and perfectly fine, but placing everything above `MaterialApp` can lead to a messy codebase, because maintainers can access every provider from every place, causing spaghetti code.
 
 ## Dependency
@@ -147,6 +153,7 @@ class BooksWrapperPage extends StatelessWidget implements AutoRouteWrapper {
   }
 }
 ```
+
 ## BooksPage
 
 Let's see the `BooksPage`:

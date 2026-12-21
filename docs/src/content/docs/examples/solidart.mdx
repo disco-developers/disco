@@ -3,9 +3,13 @@ title: Solidart example
 description: An example showcasing the power of the ProviderScope widgets combined with solidart signals.
 ---
 
-import { LinkCard, FileTree, Aside } from '@astrojs/starlight/components';
+import { LinkCard, FileTree, Aside } from "@astrojs/starlight/components";
 
-<LinkCard title="Source code" description="Click here to view the full source code of this example" href="https://github.com/our-creativity/disco/tree/main/examples/solidart" />
+<LinkCard
+  title="Source code"
+  description="Click here to view the full source code of this example"
+  href="https://github.com/disco-developers/disco/tree/main/examples/solidart"
+/>
 
 Solidart is a simple state management library for Flutter and inspired by SolidJS.
 
@@ -44,6 +48,7 @@ Let's look at the file structure:
 ## Models
 
 Let's start with the models:
+
 ```dart title=domain/todo.dart
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -95,7 +100,7 @@ enum TodosFilter {
 ## TodosController
 
 The `TodosController` is where the business logic lives.
-It keep the whole todos list state and allows us to __add__, __remove__ or __toggle__ a _Todo_.
+It keep the whole todos list state and allows us to **add**, **remove** or **toggle** a _Todo_.
 The `TodosController` can have an initialValue, that is the initial list of todos.
 
 ```dart title=controllers/todos.dart
@@ -171,7 +176,7 @@ They will automatically react to the `_todos` signal and provide a read only sig
 The `add` method uses the `update` function of a `Signal` to append the new `todo` to the current list of todos.
 
 In a similar way the `remove` and `toggle` methods update the signal value.
-In the `remove` method we __remove__ from the list the todo with the `id` provided.
+In the `remove` method we **remove** from the list the todo with the `id` provided.
 In the `toggle` method we loop through each todo and toggle the completed state of the todo with the given `id`.
 
 ## TodosPage
@@ -210,6 +215,7 @@ class TodosPage extends StatelessWidget {
 
 Let's continue to the `TodosBody`.
 The `TodosBody` is the body of our feature, it has a text input on top where you can write a new todo, a [Toolbar](#toolbar) and the [TodoList](#todolist).
+
 ```dart title=widgets/todos_body.dart
 import 'package:disco/disco.dart';
 import 'package:flutter/material.dart';
@@ -283,18 +289,22 @@ class _TodosBodyState extends State<TodosBody> {
   }
 }
 ```
+
 The important parts here are two.
+
 1. We're retrieving the `todosController` with the syntax `todosControllerProvider.of(context)`.
    This is how we access providers from descendants. You can safely run this method in the `initState`, in the `build` method or even inside a callback like `onPressed`.
-2. We're creating a new `ProviderScope` widget. Yes, you can (__you must__) create many `ProviderScope` widgets inside your app, this the ideal usage.
+2. We're creating a new `ProviderScope` widget. Yes, you can (**you must**) create many `ProviderScope` widgets inside your app, this the ideal usage.
 
 <Aside>
-Don't use a single `ProviderScope` widget but many. Place the `providers` only where needed.
+  Don't use a single `ProviderScope` widget but many. Place the `providers` only
+  where needed.
 </Aside>
 
 Here we're creating a signal with an initial value of `TodosFilter.all`. This signals keeps the state of the current selected tab.
 
 In the `TextFormField` when the field is submitted we add the new todo simply using:
+
 ```dart
 // skip if the task is empty
 if (task.isEmpty) return;
@@ -309,6 +319,7 @@ textController.clear();
 ## Toolbar
 
 The toolbar shows 3 tabs (or filters).
+
 - All the todos
 - The incomplete todos list
 - The completed todos list
@@ -399,6 +410,7 @@ Finally, when a tab is tapped, we `update` the `activeTodoFilter` signal to set 
 
 The `TodosList` renders all the todos based on the current `activeFilter`.
 In order to react to the active filter it uses the `SignalBuilder` widget that subscribes to any signal and rebuilds every time the values change.
+
 ```dart title=widgets/todos_list.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_solidart/flutter_solidart.dart';
@@ -568,6 +580,7 @@ test('Toggle a todo', () {
 ### Widget tests
 
 I'm going to use an helper function in all the tests to easily mock the `TodosController`, this is the **KEYPOINT** of how to mock providers, here it is the source code:
+
 ```dart
 // Utility function to easily wrap a [child] into a mocked todos controller.
 Widget wrapWithMockedTodosController({
@@ -617,6 +630,7 @@ testWidgets('Todos with initial value', (WidgetTester tester) async {
   expect(find.text('mock2'), findsOneWidget);
 });
 ```
+
 ---
 
 Test that we are able to add a new `Todo`.

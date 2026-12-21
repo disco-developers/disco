@@ -3,7 +3,7 @@ title: Disco
 description: Official documentation for Disco, a modern and simple library for scoped dependency injection in Flutter.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside } from "@astrojs/starlight/components";
 
 Disco is a library for **scoped dependency injection** in Flutter. You declare a provider once, as a top-level identifier, and decide where in the widget tree its value lives by inserting it into a `ProviderScope`. Only the widgets below that scope can inject the value, and the value is disposed together with the scope.
 
@@ -13,38 +13,47 @@ Disco supports more advanced features, such as providers with an argument, but t
 
 1. Define a provider at the top level.
 
-    ```dart
-    final modelProvider = Provider((context) => Model());
-    ```
+   ```dart
+   final modelProvider = Provider((context) => Model());
+   ```
 
-    <Aside>No state is stored in the provider itself: see it solely as a type-safe identifier.</Aside>
+   <Aside>
+     No state is stored in the provider itself: see it solely as a type-safe
+     identifier.
+   </Aside>
 
 2. Insert the provider into a `ProviderScope`, at the point of the widget tree where its value should be available.
 
-    ```dart
-    ProviderScope(
-      providers: [modelProvider()],
-      child: MyWidget(),
-    )
-    ```
+   ```dart
+   ProviderScope(
+     providers: [modelProvider()],
+     child: MyWidget(),
+   )
+   ```
 
-    <Aside>The value is created and stored inside this `ProviderScope`, and it is disposed when the scope is disposed. This makes Disco ideal for **local state**.</Aside>
+   <Aside>
+     The value is created and stored inside this `ProviderScope`, and it is
+     disposed when the scope is disposed. This makes Disco ideal for **local
+     state**.
+   </Aside>
 
 3. Inject the value in any widget below the scope.
 
-    ```dart {6}
-    class InjectingWidget extends StatelessWidget {
-      const InjectingWidget({super.key});
+   ```dart {6}
+   class InjectingWidget extends StatelessWidget {
+     const InjectingWidget({super.key});
 
-      @override
-      Widget build(BuildContext context) {
-        final model = modelProvider.of(context);
-        return Text(model.toString());
-      }
-    }
-    ```
+     @override
+     Widget build(BuildContext context) {
+       final model = modelProvider.of(context);
+       return Text(model.toString());
+     }
+   }
+   ```
 
-    <Aside>The `ProviderScope` of step 2 must be an ancestor of `InjectingWidget`.</Aside>
+   <Aside>
+     The `ProviderScope` of step 2 must be an ancestor of `InjectingWidget`.
+   </Aside>
 
 ## What makes this library unique
 

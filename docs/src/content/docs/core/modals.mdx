@@ -2,19 +2,22 @@
 title: Modals
 description: How to access providers inside modals.
 ---
-import ThemeImage from '../../../components/ThemeImage.astro';
-import { Aside } from '@astrojs/starlight/components';
+
+import ThemeImage from "../../../components/ThemeImage.astro";
+import { Aside } from "@astrojs/starlight/components";
 
 A modal (e.g. a dialog or a bottom sheet) is not built where it is opened, but in the `Navigator` of the app, as a new route. Its ancestors are therefore the `Navigator` and the widgets above it (e.g. `MaterialApp`, and any `ProviderScope` placed above it), but not the widgets between the `Navigator` and the widget opening the modal. The providers of the `ProviderScope`s placed there cannot be injected in the modal out of the box.
 
 This library offers `ProviderScopePortal`, which gives the modal access to the providers of the widget tree it was opened from.
 
 <Aside>
-  The `ProviderScopePortal` needs to be given a `BuildContext` belonging to the main tree.
+  The `ProviderScopePortal` needs to be given a `BuildContext` belonging to the
+  main tree.
 </Aside>
 
 <Aside>
-  When injecting a provider in the newly spawned subtree, a `BuildContext` that is a descendant of `ProviderScopePortal` needs to be used.
+  When injecting a provider in the newly spawned subtree, a `BuildContext` that
+  is a descendant of `ProviderScopePortal` needs to be used.
 </Aside>
 
 ### Example
@@ -67,10 +70,18 @@ runApp(
 
 When you show a modal, it is built as a new route of the `Navigator`, in a separate branch of the widget tree. The widgets above the `Navigator` are still its ancestors, but the `ProviderScope`s placed between the `Navigator` and the widget opening the modal are not, so their providers cannot be injected in the modal. The graph below illustrates the problem.
 
-<ThemeImage src="/provider-scope-portal-exception.svg" darkSrc="/provider-scope-portal-exception_dark.svg" alt="Graphical representation of provider scope portal exception"/>
+<ThemeImage
+  src="/provider-scope-portal-exception.svg"
+  darkSrc="/provider-scope-portal-exception_dark.svg"
+  alt="Graphical representation of provider scope portal exception"
+/>
 
 ---
 
 We provide `ProviderScopePortal`, which requires the `mainContext` parameter to access the providers created in the main tree.
 
-<ThemeImage src="/provider-scope-portal.svg" darkSrc="/provider-scope-portal_dark.svg" alt="Graphical representation of provider scope portal"/>
+<ThemeImage
+  src="/provider-scope-portal.svg"
+  darkSrc="/provider-scope-portal_dark.svg"
+  alt="Graphical representation of provider scope portal"
+/>

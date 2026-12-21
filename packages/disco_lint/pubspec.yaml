@@ -1,7 +1,7 @@
 name: disco_lint
 description: disco_lint is a developer tool for users of disco, designed to help stop common issues and simplify repetitive tasks
 version: 1.0.0
-repository: https://github.com/our-creativity/disco
+repository: https://github.com/disco-developers/disco
 homepage: https://disco.mariuti.com
 documentation: https://disco.mariuti.com
 topics:
@@ -12,7 +12,7 @@ topics:
 
 environment:
   sdk: ^3.10.3
-  
+
 resolution: workspace
 
 dependencies:
