@@ -1,13 +1,14 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://opensource.org/licenses/MIT)
 [![Coverage](https://codecov.io/gh/our-creativity/disco/graph/badge.svg?token=Z19R32RJ22)](https://codecov.io/gh/our-creativity/disco)
-[![GitHub issues](https://img.shields.io/github/issues/our-creativity/disco)](https://github.com/our-creativity/disco/issues/)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/our-creativity/disco.svg)](https://gitHub.com/our-creativity/disco/pull/)
+[![GitHub issues](https://img.shields.io/github/issues/disco-developers/disco)](https://github.com/disco-developers/disco/issues/)
+[![GitHub pull-requests](https://img.shields.io/github/issues-pr/disco-developers/disco.svg)](https://gitHub.com/disco-developers/disco/pull/)
 [![pub.dev Version (including pre-releases)](https://img.shields.io/pub/v/disco?include_prereleases)](https://pub.dev/packages/disco)
-[![GitHub stars](https://img.shields.io/github/stars/our-creativity/disco)](https://gitHub.com/our-creativity/disco/stargazers/)
+[![GitHub stars](https://img.shields.io/github/stars/disco-developers/disco)](https://gitHub.com/disco-developers/disco/stargazers/)
 
 # Disco
 
 Disco is a Flutter library that provides scoped dependency injection in a way that is:
+
 - **production-ready**
 - **simple to use**
 - **type-safe**
@@ -31,40 +32,40 @@ Disco supports more advanced features, such as providers with an argument, but t
 
 1. Define a provider at the top level.
 
-    ```dart
-    final modelProvider = Provider((context) => Model());
-    ```
+   ```dart
+   final modelProvider = Provider((context) => Model());
+   ```
 
-    **Note:** no state is stored in the provider itself: see it solely as a type-safe identifier.
+   **Note:** no state is stored in the provider itself: see it solely as a type-safe identifier.
 
 2. Insert the provider into a `ProviderScope`, at the point of the widget tree where its value should be available.
 
-    ```dart
-    ProviderScope(
-      providers: [modelProvider()],
-      child: MyWidget(),
-    )
-    ```
+   ```dart
+   ProviderScope(
+     providers: [modelProvider()],
+     child: MyWidget(),
+   )
+   ```
 
-    **Note:** a provider is always *called* when it is inserted, e.g. `modelProvider()`. The call does not create anything by itself: it is where you pass what may differ from scope to scope, i.e. the argument of a provider created with `Provider.withArgument` and, if needed, `lazy: false` to create the value as soon as the scope is mounted.
+   **Note:** a provider is always _called_ when it is inserted, e.g. `modelProvider()`. The call does not create anything by itself: it is where you pass what may differ from scope to scope, i.e. the argument of a provider created with `Provider.withArgument` and, if needed, `lazy: false` to create the value as soon as the scope is mounted.
 
-    **Note:** the value is created and stored inside this `ProviderScope`, and it is disposed when the scope is disposed. This makes Disco ideal for **local state**.
+   **Note:** the value is created and stored inside this `ProviderScope`, and it is disposed when the scope is disposed. This makes Disco ideal for **local state**.
 
 3. Inject the value in any widget below the scope.
 
-    ```dart
-    class InjectingWidget extends StatelessWidget {
-      const InjectingWidget({super.key});
+   ```dart
+   class InjectingWidget extends StatelessWidget {
+     const InjectingWidget({super.key});
 
-      @override
-      Widget build(BuildContext context) {
-        final model = modelProvider.of(context);
-        return Text(model.toString());
-      }
-    }
-    ```
+     @override
+     Widget build(BuildContext context) {
+       final model = modelProvider.of(context);
+       return Text(model.toString());
+     }
+   }
+   ```
 
-    **Note:** the `ProviderScope` of step 2 must be an ancestor of `InjectingWidget`.
+   **Note:** the `ProviderScope` of step 2 must be an ancestor of `InjectingWidget`.
 
 ## What makes this library unique
 
@@ -83,20 +84,20 @@ Below is a comparison of the trade-offs between the primary provider-based depen
 
 > Note that many state management libraries rely on these packages for dependency injection; for example, [Bloc offers `BlocProvider`](https://pub.dev/packages/flutter_bloc#blocprovider), which builds on top of Provider.
 
-| Feature / DI Library               | Provider     | Riverpod                           | Disco                                  |
-| ------------------------------- | -------------- | ------------------------------------ | ---------------------------------------- |
-| **Multiple providers of same type** | ❌ Type is leveraged           | ✅ Provider instance is leveraged | ✅ Provider instance is leveraged   |
-| **Lifecycle management**            | ✅ Widget tree    | ❌ Usually the topmost `ProviderScope`, or `autoDispose` | ✅ Widget tree |
-| **Works with default Flutter widgets**      | ✅ Compatible             | ❌ `ConsumerWidget` required        | ✅  Compatible                                      |
-| **Local state endorsed**            | ✅ Yes             | ❌ No                                   | ✅ Yes                                       |
-| **Circular dependencies possible**    | ✅ Never             | ❌ Yes, if the app is not carefully architected        | ⚠️ Only within a single `ProviderScope`, reported with the whole dependency chain   |
-| **Reactivity methods included**             | ✅ `context.watch`              | ✅ `ref.watch`, `ref.listen`                                       | ❌ Deliberately unopinionated¹  |
-| **Mutable state support**           | ⚠️ Usually done via `ChangeNotifier`       | ✅ Built-in                                                           | ⚠️ Allows mutable inner state via observables/signals             |
-| **Compile-time safety**             | ❌ Runtime error if provider not found | ✅ No missing-provider errors                        | ❌ Runtime error if provider not found² |
-| **Fallback support**                | ✅ Nullable type, e.g. `context.read<Model?>()`                                     | ✅ No need                                        | ✅ `maybeOf(context)` for optional injection                      |
-| **Modal compatibility**             | ⚠️ Needs to specify all required providers one by one                  | ✅ Usually placed at the root, no special handling needed                                              | ✅ `ProviderScopePortal` gives access to all the providers of the tree the modal was opened from      |
-| **API simplicity**                  | ✅ Simple                             | ⚠️ Requires learning `WidgetRef`, `ConsumerWidget`, ... | ✅ Very simple                   |
-| **Ease of integration into 3rd-party state management solutions** | ❌ Requires wiring | ❌ Requires wiring   | ✅ No integration needed, works out of the box |
+| Feature / DI Library                                              | Provider                                              | Riverpod                                                  | Disco                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Multiple providers of same type**                               | ❌ Type is leveraged                                  | ✅ Provider instance is leveraged                         | ✅ Provider instance is leveraged                                                                |
+| **Lifecycle management**                                          | ✅ Widget tree                                        | ❌ Usually the topmost `ProviderScope`, or `autoDispose`  | ✅ Widget tree                                                                                   |
+| **Works with default Flutter widgets**                            | ✅ Compatible                                         | ❌ `ConsumerWidget` required                              | ✅ Compatible                                                                                    |
+| **Local state endorsed**                                          | ✅ Yes                                                | ❌ No                                                     | ✅ Yes                                                                                           |
+| **Circular dependencies possible**                                | ✅ Never                                              | ❌ Yes, if the app is not carefully architected           | ⚠️ Only within a single `ProviderScope`, reported with the whole dependency chain                |
+| **Reactivity methods included**                                   | ✅ `context.watch`                                    | ✅ `ref.watch`, `ref.listen`                              | ❌ Deliberately unopinionated¹                                                                   |
+| **Mutable state support**                                         | ⚠️ Usually done via `ChangeNotifier`                  | ✅ Built-in                                               | ⚠️ Allows mutable inner state via observables/signals                                            |
+| **Compile-time safety**                                           | ❌ Runtime error if provider not found                | ✅ No missing-provider errors                             | ❌ Runtime error if provider not found²                                                          |
+| **Fallback support**                                              | ✅ Nullable type, e.g. `context.read<Model?>()`       | ✅ No need                                                | ✅ `maybeOf(context)` for optional injection                                                     |
+| **Modal compatibility**                                           | ⚠️ Needs to specify all required providers one by one | ✅ Usually placed at the root, no special handling needed | ✅ `ProviderScopePortal` gives access to all the providers of the tree the modal was opened from |
+| **API simplicity**                                                | ✅ Simple                                             | ⚠️ Requires learning `WidgetRef`, `ConsumerWidget`, ...   | ✅ Very simple                                                                                   |
+| **Ease of integration into 3rd-party state management solutions** | ❌ Requires wiring                                    | ❌ Requires wiring                                        | ✅ No integration needed, works out of the box                                                   |
 
 ¹ In Disco's defense regarding the **Reactivity methods included** point:
 
@@ -129,6 +130,7 @@ concepts of the library).
 #### Compatible solutions
 
 Compatible state management solutions are those whose signals/observables can be created locally and passed as arguments, such as
+
 - [`solidart`](https://pub.dev/packages/flutter_solidart) (a solution maintained by the creators of `disco` built to work really well alongside it),
 - `ValueNotifier`/`ChangeNotifier` (Flutter's, for those looking to use the bare minimum),
 - [`bloc`](https://pub.dev/packages/flutter_bloc) (a popular state management library)

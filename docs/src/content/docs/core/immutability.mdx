@@ -3,7 +3,7 @@ title: Immutability
 description: Learn how immutability impacts Disco providers.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside } from "@astrojs/starlight/components";
 
 In Disco, the values of the providers are immutable: once a value has been created in a `ProviderScope`, it is never replaced for as long as that scope lives (the value itself can still be mutable internally, e.g. a `ChangeNotifier`).
 
@@ -101,13 +101,17 @@ ProviderScope(
 ```
 
 <Aside type="tip">
-  Provide a fixed set of providers, and put the conditional ones in a nested `ProviderScope` that is itself inserted conditionally. That way, their values are created when the scope appears and disposed when it goes away.
+  Provide a fixed set of providers, and put the conditional ones in a nested
+  `ProviderScope` that is itself inserted conditionally. That way, their values
+  are created when the scope appears and disposed when it goes away.
 </Aside>
 
-Note that only the *identity* of the providers is checked. Giving an argument provider a different argument on a rebuild remains allowed — and keeps being ignored, as shown in the example above.
+Note that only the _identity_ of the providers is checked. Giving an argument provider a different argument on a rebuild remains allowed — and keeps being ignored, as shown in the example above.
 
 <Aside>
-  The error is *reported* and not thrown: the `ProviderScope` keeps working with the providers it was mounted with. The check also only runs in debug mode; in release builds, a changed list is silently ignored, exactly as before.
+  The error is *reported* and not thrown: the `ProviderScope` keeps working with
+  the providers it was mounted with. The check also only runs in debug mode; in
+  release builds, a changed list is silently ignored, exactly as before.
 </Aside>
 
 ## Force the recreation of the values

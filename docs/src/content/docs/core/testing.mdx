@@ -3,7 +3,7 @@ title: Testing
 description: How to use overrides for testing.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside } from "@astrojs/starlight/components";
 
 Testing is done with overrides. You need to place a `ProviderScopeOverride` and then specify the `overrides` argument with a list containing the providers followed by `.overrideWith(provider)`.
 
@@ -14,15 +14,19 @@ An override also takes the place of the provider it replaces in every `ProviderS
 <Aside type="caution">
   The `ProviderScopeOverride` must always be placed **above** every `ProviderScope` whose providers it overrides. A `ProviderScope` looks up the overrides only once, when it is mounted, so a `ProviderScope` placed above the `ProviderScopeOverride` never sees them: its providers are silently **not** overridden, whether they are lazy or not (and the values of the providers inserted with `lazy: false` are even created as soon as that scope is mounted).
 
-  The simplest way to guarantee this is to make the `ProviderScopeOverride` the root widget of your test.
+The simplest way to guarantee this is to make the `ProviderScopeOverride` the root widget of your test.
+
 </Aside>
 
 <Aside>
-  As long as it is placed above them, an override takes precedence over the providers of every `ProviderScope` below it, even though those `ProviderScope`s are closer to the widgets injecting the providers.
+  As long as it is placed above them, an override takes precedence over the
+  providers of every `ProviderScope` below it, even though those
+  `ProviderScope`s are closer to the widgets injecting the providers.
 </Aside>
 
 <Aside>
-  You can **only use one** `ProviderScopeOverride` per test. Make sure to override all the necessary providers within it.
+  You can **only use one** `ProviderScopeOverride` per test. Make sure to
+  override all the necessary providers within it.
 </Aside>
 
 ### Examples
@@ -123,11 +127,11 @@ analyticsProvider.overrideWith(Provider((context) => NoopAnalytics())),
 
 Overrides of providers and overrides of argument providers behave almost identically. The only difference comes from the fact that an argument provider can only be instantiated where its argument is known, i.e. where it is inserted into the widget tree:
 
-| | `Provider` | `Provider.withArgument` |
-| - | - | - |
-| Where the value lives | in the `ProviderScope` providing it | in the `ProviderScope` providing it |
-| Number of values created | one per `ProviderScope` providing it | one per `ProviderScope` providing it |
-| Requires a `ProviderScope` providing it | no | yes |
+|                                         | `Provider`                           | `Provider.withArgument`              |
+| --------------------------------------- | ------------------------------------ | ------------------------------------ |
+| Where the value lives                   | in the `ProviderScope` providing it  | in the `ProviderScope` providing it  |
+| Number of values created                | one per `ProviderScope` providing it | one per `ProviderScope` providing it |
+| Requires a `ProviderScope` providing it | no                                   | yes                                  |
 
 A plain `Provider` does not strictly need a `ProviderScope` providing it, because the `ProviderScopeOverride` can provide the mock itself. This is handy when testing a single widget in isolation:
 
@@ -142,5 +146,8 @@ await tester.pumpWidget(
 ```
 
 <Aside type="caution">
-  An argument provider can never be overridden for a `ProviderScope` that is **not** a descendant of the `ProviderScopeOverride`, since such a scope cannot know about the overrides. This is one more reason to place the `ProviderScopeOverride` as the root widget of your test.
+  An argument provider can never be overridden for a `ProviderScope` that is
+  **not** a descendant of the `ProviderScopeOverride`, since such a scope cannot
+  know about the overrides. This is one more reason to place the
+  `ProviderScopeOverride` as the root widget of your test.
 </Aside>

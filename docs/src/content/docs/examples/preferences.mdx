@@ -3,9 +3,13 @@ title: Shared preferences example
 description: An example showing how to provide async objects with Disco.
 ---
 
-import { LinkCard, FileTree, Aside } from '@astrojs/starlight/components';
+import { LinkCard, FileTree, Aside } from "@astrojs/starlight/components";
 
-<LinkCard title="Source code" description="Click here to view the full source code of this example" href="https://github.com/our-creativity/disco/tree/main/examples/solidart" />
+<LinkCard
+  title="Source code"
+  description="Click here to view the full source code of this example"
+  href="https://github.com/disco-developers/disco/tree/main/examples/solidart"
+/>
 
 SharedPreferences is a package that allows you to store key-value pairs on the device.
 This example shows how to provide a `SharedPreferences` object, after initialization, to the whole app using Disco.
@@ -136,5 +140,3 @@ Future<void> main() async {
   );
 }
 ```
-
-

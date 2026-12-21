@@ -17,4 +17,4 @@ plugins:
 
 ### Wrap with ProviderScope
 
-![Wrap with ProviderScope sample](https://raw.githubusercontent.com/our-creativity/disco/main/packages/disco_lint/assets/wrap-with-providerscope.gif)
+![Wrap with ProviderScope sample](https://raw.githubusercontent.com/disco-developers/disco/main/packages/disco_lint/assets/wrap-with-providerscope.gif)

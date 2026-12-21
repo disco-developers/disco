@@ -3,12 +3,16 @@ title: Provider retrieval process
 description: Illustrative overview for how the providers are retrieved.
 ---
 
-import ThemeImage from '../../../components/ThemeImage.astro';
-import { Aside } from '@astrojs/starlight/components';
+import ThemeImage from "../../../components/ThemeImage.astro";
+import { Aside } from "@astrojs/starlight/components";
 
 Refer to the following graph to understand how the providers are retrieved.
 
-<ThemeImage src="/provider-scope-behavior.svg" darkSrc="/provider-scope-behavior_dark.svg" alt="Graphical representation of provider scope providers retrieval behavior"/>
+<ThemeImage
+  src="/provider-scope-behavior.svg"
+  darkSrc="/provider-scope-behavior_dark.svg"
+  alt="Graphical representation of provider scope providers retrieval behavior"
+/>
 
 ### Steps
 
@@ -25,11 +29,18 @@ Refer to the following graph to understand how the providers are retrieved.
 A `ProviderScopeOverride` needs no special treatment in this process: it holds an internal `ProviderScope` providing the mocks, which takes part in the traversal like any other scope.
 
 <Aside type="tip">
-  The error can be avoided by using `provider.maybeOf(context)`, which returns `null` if the provider is not found.
+  The error can be avoided by using `provider.maybeOf(context)`, which returns
+  `null` if the provider is not found.
 </Aside>
 
 <Aside>
-The lookup of a provider within each ProviderScope is __O(1)__ because it just involves a map lookup. The tree traversal uses [getElementForInheritedWidgetOfExactType](https://api.flutter.dev/flutter/widgets/BuildContext/getElementForInheritedWidgetOfExactType.html), which is O(1) per step because it jumps from one InheritedWidget of type `T` to another, skipping the widgets in between. The overall worst case is therefore O(number of traversed ProviderScope ancestors) when a provider is not found until the root.
+  The lookup of a provider within each ProviderScope is __O(1)__ because it just
+  involves a map lookup. The tree traversal uses
+  [getElementForInheritedWidgetOfExactType](https://api.flutter.dev/flutter/widgets/BuildContext/getElementForInheritedWidgetOfExactType.html),
+  which is O(1) per step because it jumps from one InheritedWidget of type `T`
+  to another, skipping the widgets in between. The overall worst case is
+  therefore O(number of traversed ProviderScope ancestors) when a provider is
+  not found until the root.
 </Aside>
 
 ## The three layers of providers
@@ -42,23 +53,25 @@ The steps above talk about "the internal map of providers" of a scope. Knowing w
 
 3. **Values.** These are the objects your widgets inject, and they are stored per intermediate provider.
 
-The second layer is what makes overrides and arguments possible, because an intermediate provider can be *regenerated* from something else than the top-level provider it is registered under:
+The second layer is what makes overrides and arguments possible, because an intermediate provider can be _regenerated_ from something else than the top-level provider it is registered under:
 
-| Inserted provider | Intermediate provider |
-| - | - |
-| `myProvider()` | `myProvider` itself |
-| `myProvider()`, with an override | a copy of the provider passed to `overrideWith` |
-| `myArgProvider(arg)` | a provider combining `myArgProvider` with `arg` |
+| Inserted provider                      | Intermediate provider                                                 |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `myProvider()`                         | `myProvider` itself                                                   |
+| `myProvider()`, with an override       | a copy of the provider passed to `overrideWith`                       |
+| `myArgProvider(arg)`                   | a provider combining `myArgProvider` with `arg`                       |
 | `myArgProvider(arg)`, with an override | a provider combining the provider passed to `overrideWith` with `arg` |
 
 Since the values are keyed by their intermediate provider, and since a fresh intermediate provider is generated for every override, the same mock can be reused to override several providers without the resulting values being shared.
 
 ## How overrides are applied
 
-A `ProviderScopeOverride` merely *registers* its overrides. Every `ProviderScope` below it consults that registry while generating its own intermediate providers, so that the value of a mock lives exactly where the value of the original provider would have lived — and therefore shares its lifecycle.
+A `ProviderScopeOverride` merely _registers_ its overrides. Every `ProviderScope` below it consults that registry while generating its own intermediate providers, so that the value of a mock lives exactly where the value of the original provider would have lived — and therefore shares its lifecycle.
 
 There is one exception, and it concerns argument providers only: an argument provider cannot be instantiated by the `ProviderScopeOverride` itself, since no argument is available there. A plain `Provider` can, which is why a plain provider can be overridden even when no `ProviderScope` provides it at all.
 
 <Aside>
-  The practical consequences are described in the [Testing](/core/testing/) page. The recommendation of placing the `ProviderScopeOverride` as the root widget of your tests makes them irrelevant.
+  The practical consequences are described in the [Testing](/core/testing/)
+  page. The recommendation of placing the `ProviderScopeOverride` as the root
+  widget of your tests makes them irrelevant.
 </Aside>
