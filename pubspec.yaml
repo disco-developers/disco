@@ -1,7 +1,8 @@
 name: _
 publish_to: none
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.10.3
+  flutter: ">=3.38.4"
 workspace:
   - packages/disco
   - packages/disco/example
